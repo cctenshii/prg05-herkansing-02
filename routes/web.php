@@ -8,17 +8,9 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/home', function () {
-    return view('home');
-});
-
-Route::get('/about-us', function () {
-    return view('about-us');
-})->name('about-us');
-
-Route::get('/contact', function () {
-    return view('contact');
-})->name('contact');
+Route::view('/home', 'home')->name('home');
+Route::view('/about-us', 'about-us')->name('about-us');
+Route::view('/contact', 'contact')->name('contact');
 
 Route::resource('characters', CharacterController::class);
 
