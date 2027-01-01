@@ -26,4 +26,13 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
+// Admin routes
+Route::middleware(['auth', 'admin'])->group(function () {
+    Route::get('/admin/characters', [App\Http\Controllers\AdminCharacterController::class, 'index'])
+        ->name('admin.characters.index');
+
+    Route::post('/admin/characters/{character}/toggle', [App\Http\Controllers\AdminCharacterController::class, 'togglePublic'])
+        ->name('admin.characters.toggle');
+});
+
 require __DIR__ . '/auth.php';

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Character;
 use App\Models\Element;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class CharacterController extends Controller
 {
@@ -36,7 +37,8 @@ class CharacterController extends Controller
      */
     public function create()
     {
-        //
+        $elements = \App\Models\Element::all();
+        return view('characters.create', compact('elements'));
     }
 
     /**
@@ -44,7 +46,24 @@ class CharacterController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $validatedData = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'region' => ['required', 'string', 'max:255'],
+            'weapon' => ['required', 'string', 'max:255'],
+            'element_id' => ['required', 'exists:elements,id'],
+            'image' => ['nullable', 'image', 'max:2048'],
+        ]);
+
+        $character = new Character($validatedData);
+        $character->created_by = auth()->id();
+
+        if ($request->hasFile('image')) {
+            $character->image = $request->file('image')->store('characters', 'public');
+        }
+
+        $character->save();
+
+        return redirect()->route('characters.index')->with('success', 'Character created successfully!');
     }
 
     /**
@@ -52,7 +71,8 @@ class CharacterController extends Controller
      */
     public function show(string $id)
     {
-        //
+        $character = Character::findOrFail($id);
+        return view('characters.show', compact('character'));
     }
 
     /**
@@ -60,7 +80,9 @@ class CharacterController extends Controller
      */
     public function edit(string $id)
     {
-        //
+        $character = Character::findOrFail($id);
+        $elements = Element::all();
+        return view('characters.edit', compact('character', 'elements'));
     }
 
     /**
@@ -68,7 +90,28 @@ class CharacterController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+        $request->validate([
+            'name' => ['required'],
+            'region' => ['required'],
+            'weapon' => ['required'],
+            'element_id' => ['required', 'exists:elements,id'],
+            'image' => ['nullable', 'image', 'max:2048'],
+            'created_by' => ['nullable', 'exists:users,id'], // 👈 added validation
+        ]);
+
+        $character = Character::findOrFail($id);
+        $character->fill($request->only(['name', 'region', 'weapon', 'element_id', 'created_by']));
+
+        if ($request->hasFile('image')) {
+            if ($character->image && Storage::disk('public')->exists($character->image)) {
+                Storage::disk('public')->delete($character->image);
+            }
+            $character->image = $request->file('image')->store('characters', 'public');
+        }
+
+        $character->save();
+
+        return redirect()->route('characters.index')->with('success', 'Character updated successfully!');
     }
 
     /**
@@ -76,6 +119,8 @@ class CharacterController extends Controller
      */
     public function destroy(string $id)
     {
-        //
+        $character = Character::findOrFail($id);
+        $character->delete();
+        return redirect()->route('characters.index')->with('success', 'Character deleted successfully!');
     }
 }

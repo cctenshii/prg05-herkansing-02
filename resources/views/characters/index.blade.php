@@ -82,8 +82,6 @@
                     <div>
                         <h2 class="text-xl font-semibold mb-2">{{ $character->name }}</h2>
                         <p class="text-gray-600 mb-1">Element: {{ $character->element->name ?? 'Unknown' }}</p>
-                        <p class="text-gray-600 mb-1">Rarity: {{ $character->rarity }}</p>
-
                     </div>
 
                     <div class="flex space-x-2 mt-4">
