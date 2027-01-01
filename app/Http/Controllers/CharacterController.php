@@ -55,6 +55,7 @@ class CharacterController extends Controller
         ]);
 
         $character = new Character($validatedData);
+
         $character->created_by = auth()->id();
 
         if ($request->hasFile('image')) {
@@ -63,7 +64,8 @@ class CharacterController extends Controller
 
         $character->save();
 
-        return redirect()->route('characters.index')->with('success', 'Character created successfully!');
+        return redirect()->route('characters.index')
+            ->with('success', 'Character created successfully!');
     }
 
     /**
@@ -81,7 +83,11 @@ class CharacterController extends Controller
     public function edit(string $id)
     {
         $character = Character::findOrFail($id);
+
+        $this->authorizeCharacter($character);
+
         $elements = Element::all();
+
         return view('characters.edit', compact('character', 'elements'));
     }
 
@@ -90,28 +96,37 @@ class CharacterController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        $character = Character::findOrFail($id);
+
+        $this->authorizeCharacter($character);
+
         $request->validate([
-            'name' => ['required'],
-            'region' => ['required'],
-            'weapon' => ['required'],
+            'name' => ['required', 'string', 'max:255'],
+            'region' => ['required', 'string', 'max:255'],
+            'weapon' => ['required', 'string', 'max:255'],
             'element_id' => ['required', 'exists:elements,id'],
             'image' => ['nullable', 'image', 'max:2048'],
-            'created_by' => ['nullable', 'exists:users,id'], // 👈 added validation
         ]);
 
-        $character = Character::findOrFail($id);
-        $character->fill($request->only(['name', 'region', 'weapon', 'element_id', 'created_by']));
+        $character->fill($request->only([
+            'name',
+            'region',
+            'weapon',
+            'element_id'
+        ]));
 
         if ($request->hasFile('image')) {
             if ($character->image && Storage::disk('public')->exists($character->image)) {
                 Storage::disk('public')->delete($character->image);
             }
+
             $character->image = $request->file('image')->store('characters', 'public');
         }
 
         $character->save();
 
-        return redirect()->route('characters.index')->with('success', 'Character updated successfully!');
+        return redirect()->route('characters.index')
+            ->with('success', 'Character updated successfully!');
     }
 
     /**
@@ -120,7 +135,33 @@ class CharacterController extends Controller
     public function destroy(string $id)
     {
         $character = Character::findOrFail($id);
+
+        // Only Admin or the user who created the character can delete it
+        if (
+            auth()->user()->role?->name !== 'Admin' &&
+            auth()->id() !== $character->created_by
+        ) {
+            abort(403, 'You are not allowed to delete this character.');
+        }
+
+        // Delete the character image from storage
+        if ($character->image && Storage::disk('public')->exists($character->image)) {
+            Storage::disk('public')->delete($character->image);
+        }
+
         $character->delete();
-        return redirect()->route('characters.index')->with('success', 'Character deleted successfully!');
+
+        return redirect()->route('characters.index')
+            ->with('success', 'Character deleted successfully!');
+    }
+
+    private function authorizeCharacter(Character $character): void
+    {
+        if (
+            auth()->user()->role?->name !== 'Admin' &&
+            auth()->id() !== $character->created_by
+        ) {
+            abort(403, 'Unauthorized action.');
+        }
     }
 }

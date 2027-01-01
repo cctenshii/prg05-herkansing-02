@@ -65,17 +65,11 @@
 
             {{-- Added By --}}
             <div>
-                <label class="block font-semibold mb-1" for="created_by">Added By:</label>
-                <select name="created_by" id="created_by"
-                        class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
-                    <option value="">-- Select User --</option>
-                    @foreach($users as $user)
-                        <option
-                            value="{{ $user->id }}" {{ old('created_by', $character->created_by) == $user->id ? 'selected' : '' }}>
-                            {{ $user->name }}
-                        </option>
-                    @endforeach
-                </select>
+                <label class="block font-semibold mb-1">Added By:</label>
+
+                <p class="w-full border border-gray-300 rounded px-3 py-2 bg-gray-100 text-gray-600">
+                    {{ $character->creator?->name ?? 'Unknown' }}
+                </p>
             </div>
 
 
