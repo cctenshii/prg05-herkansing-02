@@ -11,9 +11,24 @@ class CharacterController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        return view('characters.index');
+        $query = Character::query();
+
+        // Search by name
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
+
+        // Filter by element
+        if ($request->filled('element_id')) {
+            $query->where('element_id', $request->element_id);
+        }
+
+        $characters = $query->get();
+        $elements = Element::all();
+
+        return view('characters.index', compact('characters', 'elements'));
     }
 
     /**

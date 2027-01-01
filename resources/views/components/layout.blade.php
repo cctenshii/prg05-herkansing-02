@@ -27,6 +27,7 @@
 <nav>
     <a href="/home">Home</a>
     <a href="/about-us">About Us</a>
+    <a href="{{ route('characters.index') }}" :active="Route::is('characters.index')">Characters</a>
     <a href="/contact">Contact</a>
 </nav>
 
